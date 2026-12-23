@@ -1,0 +1,74 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'web/**', '*.gradle', 'gradle.properties', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+
+      # Every build must be signed with the same key, or phones refuse the update.
+      # Repository secrets are used when they exist. Otherwise the key is made once and kept in a draft
+      # release, which only people with write access to this repository can see.
+      - name: Signing key
+        env:
+          KEY_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077; D="$RUNNER_TEMP/signing"; mkdir -p "$D"
+          if [ -n "$KEY_B64" ] && [ -n "$KEY_PASS" ]; then
+            printf %s "$KEY_B64" | base64 -d > "$D/carpro.p12"; printf %s "$KEY_PASS" > "$D/password.txt"
+          else
+            LIST=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | "\(.tag_name) \(.draft)"')
+            if grep -qx 'signing-key true' <<< "$LIST"; then
+              gh release download signing-key -D "$D"
+            elif grep -q ' false$' <<< "$LIST"; then
+              echo '::error::서명 키가 없는데 이미 배포된 버전이 있습니다. 새 키로 서명하면 기존 앱을 업데이트할 수 없으므로 멈춥니다.'; exit 1
+            else
+              openssl rand -hex 24 | tr -d '\n' > "$D/password.txt"
+              keytool -genkeypair -keystore "$D/carpro.p12" -storetype PKCS12 -alias carpro -keyalg RSA -keysize 3072 \
+                -validity 10950 -dname 'CN=CARPRO' -storepass:file "$D/password.txt"
+              gh release create signing-key --draft --title 'signing-key (삭제 금지)' \
+                --notes 'APK 서명 키입니다. 지우면 설치된 앱을 업데이트할 수 없습니다. 공개(publish)하지 마세요.' "$D/carpro.p12" "$D/password.txt"
+            fi
+          fi
+          P=$(cat "$D/password.txt"); echo "::add-mask::$P"
+          { echo "SIGNING_STORE=$D/carpro.p12"; echo "SIGNING_PASSWORD=$P"; echo "SIGNING_ALIAS=carpro"; } >> "$GITHUB_ENV"
+
+      - name: Build
+        env: { BUILD_NUMBER: '${{ github.run_number }}' }
+        run: gradle --no-daemon :app:assembleRelease
+
+      - name: Check signature
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "carpro-1.0.${{ github.run_number }}.apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs carpro-*.apk
+
+      - uses: actions/upload-artifact@v4
+        with: { name: carpro-apk, path: 'carpro-*.apk' }
+
+      # The app looks at the newest release to update itself.
+      - name: Release
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" carpro-*.apk --target "$GITHUB_SHA" --latest \
+            --title "CARPRO 1.0.${{ github.run_number }}" --notes "$(git log -1 --pretty=%s)"

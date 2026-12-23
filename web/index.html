@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CARPRO 랩핑 비주얼라이저</title>
+<meta name="claude:search" content="국내외 차량 모델 162종에 랩핑지를 입혀 보는 모바일 도구. 차종과 브랜드로 차를 고르면 창문, 바퀴, 엠블럼, 라이트, 번호판을 뺀 차체에 메탈릭, 펄, 컬러시프트 필름이 씌워진다. 카메라 탭은 비춘 차의 모델과 부위를 알아보고 실시간으로 입히며, 사진 탭, 색 코드 측정 탭, 3D 색상 탭이 함께 있다. 자동차 랩핑 시뮬레이터, 컬러 컨피규레이터와 비슷하다.">
+<style>
+/* a B2B software console: navy app bar, white panels on cool grey, one cobalt accent; five tools in a bottom bar */
+:root{--bg:#F4F6F9;--surface:#FFFFFF;--sunk:#EBEFF5;--ink:#0E1A2E;--muted:#5A6880;--line:#D9E0EA;--navy:#0B1B34;--accent:#1552E0;--accent-ink:#FFFFFF;--accent-soft:#E6EDFD;--warn:#A14A00;
+--body:"Pretendard","Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;--mono:"Pretendard",ui-monospace,Menlo,Consolas,monospace;color-scheme:light}
+@font-face{font-family:"Pretendard";font-weight:45 920;font-display:swap;src:url("fonts/PretendardVariable.woff2") format("woff2")}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;letter-spacing:-.01em;padding-bottom:62px;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{margin:0;font-weight:600;text-wrap:balance}
+.pagetitle{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.lead{margin:4px 0 0;color:var(--muted);font-size:14px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:500}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.appbar{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;background:var(--navy);color:#fff}
+.appbar svg{width:26px;height:26px;flex:none}
+.appbar strong{font-size:16px;font-weight:800;letter-spacing:.02em}
+.appbar span{font-size:12px;color:#A9B8D2;border-left:1px solid #30435F;padding-left:10px}
+.appbar button{margin-left:auto;min-height:36px;padding:0 12px;font-size:12px;color:#fff;background:transparent;border-color:#30435F}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{min-height:61px;border:0;border-radius:0;background:transparent;color:var(--muted);font-size:11px;padding:0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button[aria-current="page"]{color:var(--accent);font-weight:700;box-shadow:inset 0 2px 0 var(--accent)}
+</style>
+<header class="appbar">
+  <svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#1552E0"/><path d="M18.500 9A6.500 6.500 0 1 0 18.500 17" fill="none" stroke="#fff" stroke-width="3"/><path d="M13 13h8" stroke="#7FB0FF" stroke-width="3"/></svg>
+  <strong>CARPRO</strong><span>랩핑 비주얼라이저</span>
+  <button id="appUpdate" type="button" hidden>업데이트 확인</button>
+</header>
+<nav class="tabbar" aria-label="화면 전환">
+  <button type="button" data-tab="car" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l1.6-4.6A2 2 0 0 1 7.5 7h9a2 2 0 0 1 1.9 1.4L20 13m-16 0h16v4H4zM7 17v2m10-2v2M7.5 15h.01M16.500 15h.01"/></svg>차량</button>
+  <button type="button" data-tab="live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.500"/></svg>카메라</button>
+  <button type="button" data-tab="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l4.500-4.500 3.500 3.500 2.500-2.500L20 17"/><path d="M15 9h.01"/></svg>사진</button>
+  <button type="button" data-tab="measure"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 6.500l4 4M11 9l-6 6v4h4l6-6M14.500 5.500a2.100 2.100 0 0 1 3 0l1 1a2.100 2.100 0 0 1 0 3L16 12l-4-4z"/></svg>색 측정</button>
+  <button type="button" data-tab="catalog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9"/></svg>색상·3D</button>
+</nav>
+
+<section id="tab-car" class="tab">
+<style>
+.vwrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr)}
+.vtop{position:sticky;top:0;z-index:3;background:var(--surface);border-bottom:1px solid var(--line);padding-bottom:6px;min-width:0}
+.vstage{position:relative;height:clamp(180px,31vh,460px);display:flex;align-items:center;justify-content:center;padding:10px 14px 4px;background:linear-gradient(180deg,#F8FAFC 0%,#E3E9F1 62%,#CBD5E2 100%)}
+#vhCanvas{max-width:100%;max-height:100%;width:auto;height:100%;touch-action:pan-y;cursor:ew-resize;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.22))}
+#vhBusy{position:absolute;right:12px;top:10px;padding:2px 10px;border-radius:6px;background:var(--navy);color:#fff;font-size:12px}
+.vmodes{position:absolute;left:10px;top:8px;display:flex;gap:2px;padding:3px;border-radius:8px;background:rgba(255,255,255,.92);border:1px solid var(--line)}
+.vmodes button{min-height:32px;padding:0 11px;border:0;border-radius:6px;background:transparent;font-size:12px}
+.vmodes button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.vinfo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px 4px}
+.vinfo>div{min-width:0}
+#vhName{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+#vhSpec{display:block;font-size:12px;color:var(--muted)}
+#vhGloss{min-height:40px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:13px}
+.vfilm{padding:0 14px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+#vhFilm{color:var(--ink)}
+#vhHex{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+#vhHex span{display:flex;flex-direction:column;gap:2px;min-width:0}
+#vhHex i{height:10px;border-radius:3px}
+#vhHex code{font-family:var(--mono);font-size:10px;text-align:center}
+.vtop .strip{padding:6px 14px 6px}
+#vhNote:empty{display:none}
+#vhNote{margin:4px 14px;font-size:13px;color:var(--warn)}
+.vlist{padding:14px 14px 28px;display:flex;flex-direction:column;gap:10px;min-width:0}
+#vhSearch{width:100%;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.vchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;margin:0 -14px;padding-left:14px;padding-right:14px;scrollbar-width:none}
+.vchips button{flex:none;min-height:38px;padding:0 12px;border-radius:8px;font-size:13px;display:flex;gap:6px;align-items:center}
+.vchips button .num{font-size:11px;opacity:.7}
+.vchips button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+#vhList h3{display:flex;align-items:baseline;gap:8px;margin:14px 0 8px;font-size:15px}
+#vhList h3 .num{font-size:12px;color:var(--muted);font-weight:400}
+#vhList ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.vcard{width:100%;height:100%;display:flex;flex-direction:column;align-items:stretch;gap:1px;padding:8px 10px 10px;text-align:left;border-radius:10px}
+.vcard[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.vthumb{display:flex;align-items:center;justify-content:center;height:84px;margin-bottom:6px;border-radius:8px;background:linear-gradient(#F1F4F8,#DCE3EC)}
+.vcrop{display:block;overflow:hidden;width:92%;max-height:80px}
+.vcrop img{display:block;width:100%;height:auto}
+.vb{font-size:11px;color:var(--muted)}
+.vm{font-size:14px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.vs{font-size:11px;color:var(--muted)}
+@media (min-width:900px){.vwrap{grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr);align-items:start}.vtop{border-bottom:0;border-right:1px solid var(--line);height:calc(100vh - 60px)}.vstage{height:58vh;max-height:none}}
+</style>
+<div class="vwrap">
+  <div class="vtop">
+    <div class="vstage">
+      <canvas id="vhCanvas" aria-label="랩핑지를 입힌 차량. 좌우로 밀면 빛의 위치가 바뀝니다"></canvas>
+      <div class="vmodes" role="group" aria-label="보기 방식">
+        <button id="vhWrap" type="button" aria-pressed="true">랩핑</button>
+        <button id="vhMask" type="button" aria-pressed="false">마스크</button>
+        <button id="vhOrig" type="button" aria-pressed="false">원본</button>
+      </div>
+      <span id="vhBusy" hidden>불러오는 중</span>
+    </div>
+    <div class="vinfo">
+      <div><span id="vhName"></span><span id="vhSpec"></span></div>
+      <select id="vhGloss" aria-label="표면 마감"><option value="1">유광</option><option value="0.45">새틴</option><option value="0.08">무광</option></select>
+    </div>
+    <div class="vfilm"><span id="vhFilm"></span><div id="vhHex"></div></div>
+    <div class="strip" id="vhStrip" aria-label="랩핑지 선택"></div>
+    <p id="vhNote" role="status"></p>
+  </div>
+  <div class="vlist">
+    <input id="vhSearch" type="search" placeholder="모델명 검색 (예: GV80, 쏘렌토)" aria-label="모델명 검색" autocomplete="off">
+    <div class="vchips" id="vhCats" role="group" aria-label="차종"></div>
+    <div class="vchips" id="vhBrands" role="group" aria-label="브랜드"></div>
+    <div id="vhList"></div>
+  </div>
+</div>
+</section>
+
+<section id="tab-catalog" class="tab" hidden>
+<style>
+.app{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1fr}
+.stage{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#22324E 0%,#101E36 70%,#0B1628 100%);border-bottom:1px solid var(--line)}
+#view{display:block;width:100%;height:44vh;min-height:250px;max-height:560px;touch-action:none;cursor:grab}
+.stagebar{position:absolute;left:12px;right:12px;bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+.stagebar>*{pointer-events:auto}
+.spin{display:flex;gap:6px}
+.spin button{color:#fff;min-width:44px;min-height:44px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(18,17,22,.6);backdrop-filter:blur(6px)}
+#nowName{color:#fff;font-size:13px;padding:4px 10px;border-radius:999px;background:rgba(18,17,22,.6);max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#noGl{margin:0;padding:16px;color:var(--warn);display:none}
+@media (min-width:900px){
+  .app{grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);align-items:start}
+  .stage{height:calc(100vh - 60px);border-bottom:0;border-right:1px solid var(--line)}
+  #view{height:calc(100vh - 60px);max-height:none}
+}
+</style>
+<div class="app">
+  <div class="stage">
+    <canvas id="view" aria-label="가상 슈퍼카 3D 모델. 끌어서 360도 회전"></canvas>
+    <p id="noGl">이 브라우저에서는 3D를 그릴 수 없습니다. WebGL이 켜진 브라우저에서 열어 주세요.</p>
+    <div class="stagebar">
+      <span id="nowName"></span>
+      <div class="spin">
+        <button id="btnLeft" type="button" aria-label="왼쪽으로 돌리기">◀</button>
+        <button id="btnAuto" type="button" aria-pressed="true">자동 회전</button>
+        <button id="btnRight" type="button" aria-label="오른쪽으로 돌리기">▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cmain">
+<style>
+.cmain{padding:18px 16px 32px;display:flex;flex-direction:column;gap:22px;min-width:0}
+</style>
+    <header>
+      <h2 class="pagetitle">색상 코드와 3D</h2>
+      <p class="lead">색상 코드를 누르면 차체에 바로 입혀집니다. 차를 끌면 360도로 돌아가고, 두 손가락으로 확대됩니다. 고른 색은 사진과 실시간 탭에도 그대로 쓰입니다.</p>
+    </header>
+
+<style>
+.sel{display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.selhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#selName{font-size:17px;font-weight:600}
+#selCode{color:var(--muted);font-size:13px}
+#selType{font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+#angles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#angles div{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+#angles b{width:100%;height:34px;border-radius:8px;border:1px solid rgba(255,255,255,.12)}
+#angles span{font-size:11px;color:var(--muted)}
+#angles code{font-family:var(--mono);font-size:10.5px;overflow-wrap:anywhere;text-align:center}
+.knobs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.knobs label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
+.knobs input{width:100%;accent-color:var(--accent);min-height:30px}
+.finish{display:flex;gap:6px}
+.finish button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:transparent}
+.finish button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+</style>
+    <section class="sel" aria-label="선택한 색">
+      <div class="selhead"><span id="selName"></span><span id="selType"></span></div>
+      <span id="selCode" class="num"></span>
+      <div id="angles"></div>
+      <div class="knobs">
+        <label for="kSpark">반짝임<input id="kSpark" type="range" min="0" max="100" value="40"></label>
+        <label for="kGrain">입자 고운 정도<input id="kGrain" type="range" min="0" max="100" value="50"></label>
+      </div>
+      <div class="finish" role="group" aria-label="표면 마감">
+        <button id="fGloss" type="button" aria-pressed="true">유광</button>
+        <button id="fSatin" type="button" aria-pressed="false">새틴</button>
+        <button id="fMatte" type="button" aria-pressed="false">무광</button>
+      </div>
+    </section>
+
+<style>
+.listhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.cmain h2{font-size:15px}
+.tag{font-size:12px;color:var(--muted)}
+#films{display:flex;flex-direction:column;gap:10px}
+#films h3{margin:6px 0 0;font-size:13px;font-weight:500;color:var(--muted)}
+#films ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:0;padding:0;list-style:none}
+#films li{display:flex;flex-direction:column;gap:4px}
+#films button.del{min-height:32px;font-size:12px;border-radius:8px;border:1px solid var(--line);background:transparent}
+#films button.film{width:100%;display:flex;flex-direction:column;gap:6px;padding:8px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;min-height:44px}
+#films button.film[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#films .bar{height:38px;border-radius:8px}
+#films .nm{font-size:13px;font-weight:500;overflow-wrap:anywhere}
+#films .cd{font-family:var(--mono);font-size:11px;color:var(--muted)}
+</style>
+    <section aria-label="색상 코드 목록" style="display:flex;flex-direction:column;gap:10px">
+      <div class="listhead"><h2>랩핑지 색상 코드</h2><span class="tag">누르면 차에 입혀집니다</span></div>
+      <div id="films"></div>
+    </section>
+
+<style>
+.cmain details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px 14px}
+.cmain summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:500}
+#paste{width:100%;min-height:84px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--sunk);font-family:var(--mono);font-size:12px}
+.addrow{display:flex;gap:8px;margin:8px 0 12px;flex-wrap:wrap}
+#addName{flex:1 1 140px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--sunk)}
+#btnAdd{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:600}
+#addMsg{margin:0 0 10px;font-size:13px;color:var(--warn)}
+#addMsg:empty{display:none}
+.cmain details p{margin:0 0 10px;font-size:14px;color:var(--muted)}
+.cmain details ul{margin:0 0 12px;padding-left:20px;font-size:14px;color:var(--muted)}
+</style>
+    <section aria-label="코드 추가와 안내" style="display:flex;flex-direction:column;gap:8px">
+      <details>
+        <summary>측정한 색 코드 추가</summary>
+        <p>측정 도구의 코드 복사로 얻은 JSON을 붙여 넣으세요. HEX 하나만 넣어도 됩니다.</p>
+        <textarea id="paste" aria-label="색 코드 JSON" placeholder='{"angles":[15,25,45,75,110],"hex":["#803CBF","#5448BA","#3664B0","#0388AB","#169C9C"],"sparkle":0.5,"flakes":139}'></textarea>
+        <div class="addrow">
+          <input id="addName" type="text" placeholder="이름 또는 품번" autocomplete="off" aria-label="추가할 색 이름">
+          <button id="btnAdd" type="button">목록에 추가</button>
+        </div>
+        <p id="addMsg" role="status"></p>
+      </details>
+      <details>
+        <summary>이 화면에 대해</summary>
+        <ul>
+          <li>차량은 특정 차종이 아닌 가상의 미드십 슈퍼카 형상입니다. 라이선스가 있는 3D 모델(GLB)로 바꿔 끼울 수 있게 만들었습니다.</li>
+          <li>색은 정반사 기준 15°, 25°, 45°, 75°, 110°의 다섯 색을 조명 각도에 따라 그대로 입힙니다. 그래서 차를 돌리면 면마다 색이 넘어갑니다.</li>
+          <li>KENTEER 색은 판매 페이지의 견본 사진을 보고 잡은 근사색입니다. 측정값이 아니며, 실물은 측정 탭에서 재서 바꿔 넣어야 합니다.</li>
+          <li>예시로 표시된 색은 화면 확인용이고 실제 제품이 아닙니다.</li>
+          <li>화면(sRGB)이 낼 수 있는 범위 안에서만 표현됩니다. 실물 필름과 완전히 같지는 않습니다.</li>
+        </ul>
+      </details>
+    </section>
+  </div>
+</div>
+</section>
+
+<section id="tab-measure" class="tab" hidden>
+<style>
+.mwrap{max-width:520px;margin:0 auto;padding:20px 16px 32px;display:flex;flex-direction:column;gap:20px}
+</style>
+<div class="mwrap">
+
+
+<style>
+.mwrap header p{margin:6px 0 0;color:var(--muted)}
+</style>
+<header>
+  <h2 class="pagetitle">색 코드 측정</h2>
+  <p>플래시를 켠 화면에서 끈 화면을 빼서 주변 조명을 지우고, 흰 종이를 기준으로 색을 읽습니다.</p>
+</header>
+
+<style>
+#stage{position:relative;width:100%;aspect-ratio:3/4;background:#0B1628;border-radius:10px;overflow:hidden;touch-action:none}
+#stage video,#stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:none}
+#stageHint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#C3CEE0;font-size:14px}
+.box{position:absolute;border:2px solid #FF5CF0;border-radius:4px;cursor:grab}
+.box span{position:absolute;left:-2px;bottom:100%;margin-bottom:4px;padding:1px 6px;font-size:11px;white-space:nowrap;color:#fff;background:rgba(0,0,0,.65);border-radius:4px}
+.box i{position:absolute;background:rgba(255,92,240,.8)}
+#boxWhite{border-color:#4FC3F7;display:none}
+#boxChart{border-color:#5BE37A;display:none}
+#boxChart i{background:rgba(91,227,122,.85)}
+#live{position:absolute;top:10px;right:10px;display:none;align-items:center;gap:6px;padding:2px 8px;font-size:11px;color:#fff;background:rgba(0,0,0,.6);border-radius:999px}
+#live::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff4d4d}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row>*{flex:1 1 140px}
+#camMsg{margin:0;color:var(--warn);font-size:13px}
+#camMsg:empty{display:none}
+.file{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+</style>
+<section aria-label="카메라" style="display:flex;flex-direction:column;gap:10px">
+  <div id="stage">
+    <video id="video" playsinline muted></video>
+    <img id="photo" alt="측정할 사진">
+    <div id="stageHint">카메라를 시작하거나, 플래시를 켜고 찍은 사진을 불러오세요.</div>
+    <div class="box" id="boxSample"><span id="boxSampleLabel">랩핑지</span></div>
+    <div class="box" id="boxWhite"><span>흰 종이</span></div>
+    <div class="box" id="boxChart"><span>컬러차트 24색</span></div>
+    <div id="live">카메라 켜짐</div>
+  </div>
+  <div class="row">
+    <button id="btnCam" class="primary" type="button">카메라 시작</button>
+    <label class="file">사진으로 측정<input id="fileIn" type="file" accept="image/*"></label>
+  </div>
+  <p id="camMsg" role="status"></p>
+</section>
+
+<style>
+.steps button{flex:1 1 150px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts label,.opts button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:14px}
+.opts select,.opts input[type=number]{flex:1;min-width:0;border:0;background:transparent;text-align:right}
+.opts input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+#status{margin:0;padding:10px 12px;border-left:3px solid var(--accent);background:var(--surface);border-radius:0 10px 10px 0;font-size:14px}
+</style>
+<section aria-label="측정" style="display:flex;flex-direction:column;gap:10px">
+  <div class="row steps">
+    <button id="btnCal" type="button" disabled>① 흰 종이 보정</button>
+    <button id="btnMeasure" class="primary" type="button" disabled>② 측정</button>
+  </div>
+  <div class="opts">
+    <label for="segCount">구간 수<select id="segCount"><option>1</option><option>3</option><option selected>5</option><option>7</option></select></label>
+    <button id="btnDir" type="button">방향: 가로</button>
+    <label for="useWhite"><input id="useWhite" type="checkbox">화면 속 흰 종이 사용</label>
+    <button id="btnTorch" type="button" disabled>조명 미리보기: 끔</button>
+    <label for="whiteL">흰 종이 밝기 L*<input id="whiteL" type="number" min="80" max="100" step="0.5" value="95" inputmode="decimal"></label>
+    <button id="btnSize" type="button">박스 크기: 중</button>
+  </div>
+  <div class="row">
+    <button id="btnChart" type="button">컬러차트 보정</button>
+    <button id="btnChartTall" type="button">차트 방향: 가로</button>
+    <button id="btnChartClear" type="button">차트 보정 지우기</button>
+  </div>
+  <p id="chartInfo" class="lead"></p>
+  <p id="status" role="status">카메라를 시작한 뒤 ① 흰 종이 보정, ② 측정 순서로 진행하세요.</p>
+</section>
+
+<style>
+#results{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+#results li{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.sw{width:52px;height:52px;border-radius:8px;border:1px solid var(--line)}
+.cmyk{font-size:15px;font-weight:500}
+.sub{font-size:12px;color:var(--muted)}
+.flag{color:var(--warn)}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.mwrap h2{font-size:16px}
+#resTag{font-size:12px;color:var(--muted)}
+#matchLine{margin:0;font-size:14px}
+#matchLine:empty{display:none}
+</style>
+<section aria-label="결과" style="display:flex;flex-direction:column;gap:10px">
+  <div class="head"><h2>측정값</h2><span id="resTag">예시 데이터</span></div>
+  <ol id="results"></ol>
+  <p id="matchLine"></p>
+  <div class="row">
+    <button id="btnCopy" type="button">결과 복사</button>
+  </div>
+</section>
+
+<style>
+#sweepSteps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.stepchip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;background:var(--surface);border:1px solid var(--line);border-radius:10px;font-size:13px}
+.stepchip.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.stepchip b{width:28px;height:28px;border-radius:50%;border:1px dashed var(--line)}
+.stepchip small{font-size:11px;color:var(--muted)}
+#tiltNow{margin:0;font-size:14px;font-family:var(--mono)}
+#chipPreview{height:40px;border-radius:10px;border:1px solid var(--line);background-size:300% 100%;background-repeat:no-repeat;touch-action:none}
+#sweepCode{margin:0;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+#sweepTag{font-size:12px;color:var(--muted)}
+#view3d{display:block;width:100%;height:280px;border-radius:10px;background:radial-gradient(120% 90% at 50% 0%,#2A3B58 0%,#0B1628 70%);touch-action:none;cursor:grab}
+#viewMsg{margin:0;font-size:13px;color:var(--warn)}
+#viewMsg:empty{display:none}
+#sweepMetrics{margin:0;font-size:14px}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sliders label{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:13px}
+.sliders input{width:100%;accent-color:var(--accent);min-height:28px}
+.lead{margin:0;color:var(--muted);font-size:14px}
+</style>
+<section aria-label="각도별 색" style="display:flex;flex-direction:column;gap:10px">
+  <div class="head"><h2>각도별 색 (컬러시프트 필름)</h2><span id="sweepTag">예시 데이터</span></div>
+  <p class="lead">각도에 따라 색이 바뀌는 필름은 다섯 각도의 색을 한 세트로 기록합니다. 폰을 기울인 각도의 두 배가 측정 각도가 됩니다.</p>
+  <div id="sweepSteps"></div>
+  <p id="tiltNow" role="status"></p>
+  <div class="row">
+    <button id="btnZero" type="button">정면 맞춤 (0°)</button>
+    <button id="btnRec" class="primary" type="button">이 각도 기록</button>
+    <button id="btnSweepReset" type="button">처음부터</button>
+  </div>
+  <p id="sweepMetrics" role="status"></p>
+  <canvas id="view3d" aria-label="측정한 각도별 색을 입힌 3D 미리보기"></canvas>
+  <p id="viewMsg"></p>
+  <p class="lead">3D 미리보기를 끌면 조명이 움직입니다. 각도마다 측정한 색을 그대로 입혔고, 반짝임은 아래에서 눈에 맞게 조절하세요.</p>
+  <div class="sliders">
+    <label for="sparkAdj">반짝임 세기<input id="sparkAdj" type="range" min="0" max="100" value="50"></label>
+    <label for="grainAdj">입자 고운 정도<input id="grainAdj" type="range" min="0" max="100" value="55"></label>
+  </div>
+  <div class="row"><button id="btnShape" type="button" data-shape="sphere">모양: 구</button></div>
+  <div class="sliders">
+    <label for="sparkRef">기준 필름의 계측기 반짝임 값<input id="sparkRef" type="number" min="0" step="0.1" inputmode="decimal" placeholder="예: 4.2" style="min-height:36px;border:1px solid var(--line);border-radius:8px;background:transparent;padding:0 8px"></label>
+    <button id="btnSparkCal" type="button">이 값으로 반짝임 환산 맞추기</button>
+  </div>
+  <div id="chipPreview" aria-label="CSS 그라데이션으로 본 색 띠"></div>
+  <p class="lead">위 색 띠는 아래 CSS 코드 그대로입니다. 손가락을 좌우로 움직이면 색이 넘어갑니다.</p>
+  <pre id="sweepCode"></pre>
+  <div class="row"><button id="btnSweepCopy" type="button" disabled>코드 복사</button></div>
+</section>
+
+<style>
+#saveRow{display:flex;gap:8px}
+#saveName{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+#saved{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+#saved li{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;font-size:14px}
+#saved .strip{display:flex;width:64px;height:22px;border-radius:4px;overflow:hidden;border:1px solid var(--line);flex:none}
+#saved .strip b{flex:1}
+#saved .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+#saved button{min-height:36px;padding:0 10px;font-size:13px}
+#savedEmpty{margin:0;color:var(--muted);font-size:13px}
+</style>
+<section aria-label="저장한 색" style="display:flex;flex-direction:column;gap:10px">
+  <h2>저장한 색과 비교</h2>
+  <div id="saveRow">
+    <input id="saveName" type="text" placeholder="이름 또는 품번" autocomplete="off" aria-label="저장할 이름">
+    <button id="btnSave" type="button" disabled>저장</button>
+  </div>
+  <ul id="saved"></ul>
+  <p id="savedEmpty">저장한 색이 없습니다. 측정 후 이름을 붙여 저장하면 다음 측정부터 가장 가까운 색을 찾아 줍니다. 이 브라우저에만 보관됩니다.</p>
+</section>
+
+<style>
+.mwrap details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px 14px}
+.mwrap summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:500}
+.mwrap details ol,.mwrap details ul{margin:0 0 12px;padding-left:20px}
+.mwrap details li{margin:4px 0}
+</style>
+<section aria-label="안내" style="display:flex;flex-direction:column;gap:8px">
+  <details open>
+    <summary>사용 순서</summary>
+    <ol>
+      <li>휴대폰을 12~18cm 높이에 고정합니다. 컵이나 상자 위에 걸쳐 두면 됩니다.</li>
+      <li>정확도가 필요하면 흰 종이 보정 뒤에 24색 컬러차트(ColorChecker Classic)를 같은 자리에 놓고 컬러차트 보정을 합니다.</li>
+      <li>흰 복사지를 화면 가득 깔고 ① 흰 종이 보정을 누릅니다.</li>
+      <li>같은 높이와 각도로 랩핑지를 놓고, 분홍 박스를 끌어 그라데이션 위에 맞춘 뒤 ② 측정을 누릅니다.</li>
+      <li>유광 필름은 조명 미리보기를 켜서 하얀 반사점이 박스 밖으로 나가도록 폰을 10~15도 기울입니다. 보정도 같은 각도로 다시 합니다.</li>
+      <li>컬러시프트 필름은 필름 옆에 흰 종이를 붙이고, 정면 맞춤을 누른 뒤 폰을 8°, 12°, 22°, 38°, 55°로 기울이며 각도마다 이 각도 기록을 누릅니다.</li>
+    </ol>
+  </details>
+  <details>
+    <summary>정확도와 한계</summary>
+    <ul>
+      <li>카메라는 색을 세 채널로만 보기 때문에 분광측색계와 같은 값을 보장하지 못합니다. 컬러차트 보정이 그 차이를 줄여 주고, 화면에 나오는 재현 오차가 지금 보정의 품질입니다.</li>
+      <li>실제 필름에서의 오차는 측색계로 잰 필름 몇 장과 비교해야 숫자로 확인됩니다. 차트 기준값은 2014년 11월 이후 생산된 ColorChecker Classic의 공칭값입니다.</li>
+      <li>반짝임은 계측기로 잰 기준 필름 값에 맞춰 환산하기 전까지는 이 폰 기준의 상대값입니다.</li>
+      <li>노출 고정을 지원하지 않는 브라우저와 사진 모드에서는 화면 속 흰 종이가 반드시 필요하고, 주변 조명 제거가 되지 않습니다.</li>
+      <li>CMYK는 내장된 FOGRA39(코팅지 오프셋) 기준 값입니다. 실제 출력기 프로파일과는 수치가 다릅니다.</li>
+      <li>각도별 색은 플래시와 렌즈가 붙어 있다는 점을 이용한 근사입니다. 다각도 측색계 값과 같지 않습니다.</li>
+      <li>컬러시프트 필름의 색은 화면(sRGB)이 낼 수 있는 범위를 넘는 경우가 많아, HEX는 가장 가까운 색으로 잘려 나옵니다.</li>
+    </ul>
+  </details>
+</section>
+
+</div>
+</section>
+
+<style>
+.rwrap{max-width:720px;margin:0 auto;padding:18px 16px 32px;display:flex;flex-direction:column;gap:14px}
+.rstage{position:relative;background:#0B1628;border-radius:10px;overflow:hidden;min-height:240px;display:flex;align-items:center;justify-content:center}
+.rstage canvas{display:none;width:100%;height:auto;touch-action:none}
+.rhint{padding:28px;text-align:center;color:#C3CEE0;font-size:14px}
+.rlive{position:absolute;top:10px;right:10px;display:none;align-items:center;gap:6px;padding:2px 8px;font-size:11px;color:#fff;background:rgba(0,0,0,.6);border-radius:999px}
+.rlive::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff4d4d}
+.rrow{display:flex;flex-wrap:wrap;gap:8px}
+.rrow>*{flex:1 1 120px}
+.rrow button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.rfile{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+.rfile input{position:absolute;opacity:0;width:1px;height:1px}
+.rknob{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:13px;color:var(--muted)}
+.rknob input{width:100%;accent-color:var(--accent);min-height:28px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scroll-snap-type:x proximity}
+.strip button{flex:none;display:flex;flex-direction:column;gap:4px;align-items:stretch;width:92px;min-height:44px;padding:6px;scroll-snap-align:start}
+.strip button i{display:block;height:28px;border-radius:5px}
+.strip button span{font-family:var(--mono);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.rmsg{margin:0;padding:10px 12px;border-left:3px solid var(--accent);background:var(--surface);border-radius:0 10px 10px 0;font-size:14px}
+.rnote{margin:0;font-size:13px;color:var(--muted)}
+</style>
+<section id="tab-photo" class="tab" hidden>
+<div class="rwrap">
+  <header>
+    <h2 class="pagetitle">사진에 입히기</h2>
+    <p class="lead">차량 사진을 불러오면 차체를 자동으로 찾아 고른 랩핑지를 입힙니다. 창문, 바퀴, 라이트, 번호판은 그대로 둡니다.</p>
+  </header>
+  <div class="rstage">
+    <canvas id="phCanvas" aria-label="필름을 입힌 차량 사진"></canvas>
+    <div class="rhint" id="phHint">차량 사진을 불러오세요. 직접 찍은 사진이나 사용 권한이 있는 사진을 쓰면 됩니다.</div>
+  </div>
+  <div class="rrow">
+    <label class="rfile">사진 불러오기<input id="phFile" type="file" accept="image/*"></label>
+    <button id="phCompare" type="button">누르고 있으면 원본</button>
+  </div>
+  <div class="strip" id="phStrip" aria-label="필름 선택"></div>
+  <div class="rrow" role="group" aria-label="차체 지정 방식">
+    <button id="phTap" type="button" aria-pressed="true">차체 색 누르기</button>
+    <button id="phAdd" type="button" aria-pressed="false">브러시로 더하기</button>
+    <button id="phErase" type="button" aria-pressed="false">브러시로 지우기</button>
+  </div>
+  <div class="rrow">
+    <label class="rknob" for="phTol">색 범위<input id="phTol" type="range" min="0" max="100" value="30"></label>
+    <label class="rknob" for="phBrush">브러시 크기<input id="phBrush" type="range" min="0" max="100" value="35"></label>
+    <button id="phReset" type="button">처음부터</button>
+  </div>
+  <p class="rmsg" id="phMsg" role="status">사진을 불러오면 시작합니다.</p>
+  <p class="rnote">자동으로 찾은 영역이 부족하면 브러시로 더하고, 번진 곳은 브러시로 지우세요.</p>
+</div>
+</section>
+
+<section id="tab-live" class="tab" hidden>
+<style>
+.lwrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;height:calc(100vh - 114px);height:calc(100dvh - 114px);min-height:440px}
+.lstage{position:relative;flex:1;min-height:0;background:#0B1628;overflow:hidden}
+.lstage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#lvCanvas{visibility:hidden}
+#lvMarks{pointer-events:none}
+.lhint{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:28px;text-align:center;color:#C3CEE0;font-size:14px}
+.lhint[hidden]{display:none}
+.lhint b{color:#fff;font-size:17px}
+.lcard{position:absolute;left:12px;top:12px;max-width:74%;padding:9px 12px;border-radius:8px;background:rgba(255,255,255,.95);display:flex;flex-direction:column;gap:2px}
+#lvConf{font-size:11px;font-weight:600;color:var(--accent)}
+#lvName{font-size:15px;font-weight:700;line-height:1.3}
+#lvAlt{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+#lvAlt button{min-height:34px;padding:4px 10px;font-size:12px;text-align:left}
+.lspec{position:absolute;right:10px;bottom:8px;left:10px;display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.lctl{background:var(--surface);border-top:1px solid var(--line);padding:8px 14px 8px;display:flex;flex-direction:column;gap:6px}
+.lctl .strip{margin:0 -14px;padding:2px 14px 4px}
+#lvMsg{margin:0;font-size:13px;color:var(--muted)}
+.lbtn{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:6px}
+.lbtn button,.lbtn select{min-height:44px;padding:0 6px;font-size:13px;border-radius:8px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+.lbtn button.primary{background:var(--accent);border-color:var(--accent)}
+#lvMarkBtn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+</style>
+<div class="lwrap">
+  <div class="lstage" id="lvStage">
+    <canvas id="lvCanvas" aria-label="랩핑을 입힌 카메라 화면"></canvas>
+    <canvas id="lvMarks" aria-hidden="true"></canvas>
+    <video id="lvVideo" playsinline muted style="position:absolute;width:1px;height:1px;opacity:0"></video>
+    <div class="lhint" id="lvHint"><b>차를 비추면 바로 랩핑됩니다</b>차종과 부위를 알아보고, 창문·바퀴·엠블럼·라이트·번호판을 뺀 차체에만 입힙니다.</div>
+    <div class="lcard" id="lvCard" hidden><span id="lvConf"></span><span id="lvName"></span><div id="lvAlt"></div></div>
+    <div class="lspec"><span id="lvSpec"></span><span id="lvMs"></span></div>
+  </div>
+  <div class="lctl">
+    <p id="lvMsg" role="status">카메라 켜기를 누르면 시작합니다.</p>
+    <div class="strip" id="lvStrip" aria-label="랩핑지 선택"></div>
+    <div class="lbtn">
+      <button id="lvStart" class="primary" type="button">카메라 켜기</button>
+      <button id="lvMarkBtn" type="button" aria-pressed="true">부위 표시</button>
+      <button id="lvCompare" type="button">원본 보기</button>
+      <select id="lvGloss" aria-label="표면 마감"><option value="1">유광</option><option value="0.45">새틴</option><option value="0.08">무광</option></select>
+    </div>
+  </div>
+</div>
+</section>
+
+<script src="three.min.js"></script>
+<script src="engine.js"></script>
+<script src="lut.js"></script>
+<script src="films.js"></script>
+<script src="cars.js"></script>
+<script src="ids.js"></script>
+<script src="ai.js"></script>
+<script src="ui.js"></script>
+<script src="vehicles.js"></script>
+<script src="car.js"></script>
+<script src="catalog.js"></script>
+<script src="viewer.js"></script>
+<script src="measure.js"></script>
+<script src="recolor.js"></script>
+<script src="photo.js"></script>
+<script src="live.js"></script>
+</body>
+</html>

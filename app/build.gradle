@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+// The Actions run number is the version, so every build on main is newer than the one before it.
+def build = (System.getenv('BUILD_NUMBER') ?: '1').toInteger()
+def keyFile = System.getenv('SIGNING_STORE')
+
+android {
+    namespace 'com.carpro.wrap'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.carpro.wrap'
+        minSdk 26
+        targetSdk 35
+        versionCode build
+        versionName "1.0.${build}"
+        buildConfigField 'String', 'UPDATE_REPO', '"harry97-bot/carpro"'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (keyFile) release {
+            storeFile file(keyFile)
+            storePassword System.getenv('SIGNING_PASSWORD')
+            keyAlias System.getenv('SIGNING_ALIAS') ?: 'carpro'
+            keyPassword System.getenv('SIGNING_PASSWORD')
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keyFile) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    // the web app is the single source for the screens; it is packed into the APK as assets
+    sourceSets { main { assets.srcDirs = ['../web'] } }
+    androidResources { noCompress 'wasm', 'onnx', 'webp', 'woff2' }
+}
+
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
