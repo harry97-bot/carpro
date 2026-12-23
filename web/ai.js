@@ -62,7 +62,12 @@
       if (n >= 10 && (c === 1 || c === 2 || c === 3)) { bx[0] = Math.min(bx[0], b[0]); bx[1] = Math.min(bx[1], b[1]); bx[2] = Math.max(bx[2], b[2]); bx[3] = Math.max(bx[3], b[3]); }
       if (PART[c] && n >= MIN[c]) list.push({ c: c, name: PART[c], n: n, x: o.x + (mx / n + 0.5) * k, y: o.y + (my / n + 0.5) * k });
     }
+    // windows are above the wheels: a dark patch level with them is a shadow
+    var wh = list.filter(function (p) { return p.c === 3; }), low = wh.length ? wh.reduce(function (s, p) { return s + p.y; }, 0) / wh.length : Infinity;
+    list = list.filter(function (p) { return p.c !== 2 || p.y < low; });
     list.sort(function (p, q) { return q.n - p.n; });
+    var big = list.filter(function (p) { return p.c === 2; })[0];
+    list = list.filter(function (p) { return p.c !== 2 || p.n > big.n * 0.12; });
     var cap = { 2: 4, 3: 4, 4: 3, 5: 1, 6: 1 }, used = {};
     list = list.filter(function (p) { used[p.c] = (used[p.c] || 0) + 1; return used[p.c] <= cap[p.c]; });
     return { list: list, body: a / (G * G), box: bx[2] < 0 ? null : { x: o.x + bx[0] * k, y: o.y + bx[1] * k, w: (bx[2] - bx[0] + 1) * k, h: (bx[3] - bx[1] + 1) * k } };
@@ -75,5 +80,7 @@
     var m = Math.max.apply(null, s), e = s.map(function (x) { return Math.exp((x - m) * g.scale); }), t = e.reduce(function (p, q) { return p + q; }, 0);
     return s.map(function (x, i) { return { sim: x, p: e[i] / t, cars: root.WRAP_CARS.filter(function (c) { return c.img === g.img[i]; }) }; }).sort(function (p, q) { return q.p - p.p; });
   }
-  root.WrapAI = { start: start, run: run, parts: parts, identify: identify, state: function () { return state; }, G: G };
+  /** Whether the first of a ranking is close enough, and far enough ahead, to be called by name. */
+  function sure(r) { var g = root.WRAP_IDS; return !!(r.length && r[0].cars.length && r[0].p > g.p && r[0].sim > g.sim); }
+  root.WrapAI = { sure: sure, start: start, run: run, parts: parts, identify: identify, state: function () { return state; }, G: G };
 })(window);

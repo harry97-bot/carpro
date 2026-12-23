@@ -4,12 +4,13 @@ torch.set_num_threads(2); BUD=float(sys.argv[1])*60
 al=json.load(open(V+'alias.json')); ids=[i for i in range(1,163) if str(i) not in al]; json.dump(ids,open('ids.json','w'))
 net=Net(len(ids),pre='mnv3l_safe.pt'); bits=torch.tensor([[(a>>k)&1 for k in range(8)] for a in range(256)],dtype=torch.float32)
 W=torch.tensor([.6,1,1.2,1.3,1.6,2,3,.9])
+net.load_state_dict(torch.load('warm.pt'))
 net=net.to(memory_format=torch.channels_last)
-P=[{'params':net.enc.parameters(),'lr':4e-4},{'params':[p for n,p in net.named_parameters() if not n.startswith('enc.')],'lr':2.5e-3}]
+P=[{'params':net.enc.parameters(),'lr':1.6e-4},{'params':[p for n,p in net.named_parameters() if not n.startswith('enc.')],'lr':1e-3}]
 opt=torch.optim.AdamW(P,weight_decay=1e-2); base=[g['lr'] for g in opt.param_groups]; t0=time.time(); n=0; A=[]
 net.train(); import data as D
 def stream():
-    for S,B,upto in((192,20,.55),(256,14,1.)):
+    for S,B,upto in((256,14,1.),):
         D.S=S; dl=torch.utils.data.DataLoader(DS(10**7,ids),batch_size=B,num_workers=1,prefetch_factor=5)
         for b in dl:
             yield b

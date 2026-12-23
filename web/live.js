@@ -138,19 +138,20 @@
     var box = $('lvCard');
     if (!r || !r.length) { box.hidden = true; return; }
     box.hidden = false;
-    var sure = r[0].p > 0.55 && st.seen >= 6, alt = $('lvAlt');
-    $('lvName').textContent = title(r[0]);
-    $('lvConf').textContent = (sure ? '모델 인식' : '모델 후보') + ' ' + Math.round(r[0].p * 100) + '%';
+    var sure = AI.sure(r) && st.seen >= 6, alt = $('lvAlt'), key = sure + '|' + r.slice(0, sure ? 1 : 3).map(title).join('|');
+    $('lvConf').textContent = sure ? '모델 인식' : '모델 후보 · 맞는 차를 누르세요';
+    msg(sure ? '차체에만 랩핑을 입히고 있습니다.' : '차체에 랩핑을 입혔습니다. 모델은 아직 확실하지 않습니다.');
+    if (alt.dataset.key === key) return;                  // keep the buttons still while a finger is on them
+    alt.dataset.key = key; alt.scrollLeft = 0;
+    $('lvName').textContent = sure ? title(r[0]) : ''; $('lvName').hidden = !sure;
     alt.textContent = '';
-    r.slice(sure ? 0 : 0, sure ? 1 : 3).forEach(function (q) {
+    r.slice(0, sure ? 1 : 3).forEach(function (q) {
       if (!q.cars.length) return;
       var b = document.createElement('button'); b.type = 'button';
       b.textContent = sure ? '이 차량으로 상세 보기' : title(q);
       b.addEventListener('click', function () { window.WrapVehicles.choose(q.cars[0].n); window.WrapUI.show('car'); });
       alt.appendChild(b);
     });
-    if (sure && st.name !== title(r[0])) { st.name = title(r[0]); }
-    msg(sure ? '차체에만 랩핑을 입히고 있습니다.' : '차체를 찾아 랩핑을 입혔습니다. 모델을 확인하는 중입니다.');
   }
   function marks() {
     var c = ov.getContext('2d'), W = ov.width, H = ov.height, k = W / Math.max(1, stage.clientWidth);

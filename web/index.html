@@ -487,7 +487,7 @@ button:disabled{opacity:.45;cursor:default}
 <div class="rwrap">
   <header>
     <h2 class="pagetitle">사진에 입히기</h2>
-    <p class="lead">차량 사진을 불러오면 차체를 자동으로 찾아 고른 랩핑지를 입힙니다. 창문, 바퀴, 라이트, 번호판은 그대로 둡니다.</p>
+    <p class="lead">차량 사진을 불러오면 차체를 자동으로 찾아 고른 랩핑지를 입힙니다. 창문, 바퀴, 엠블럼, 라이트, 번호판은 그대로 둡니다.</p>
   </header>
   <div class="rstage">
     <canvas id="phCanvas" aria-label="필름을 입힌 차량 사진"></canvas>
@@ -526,8 +526,9 @@ button:disabled{opacity:.45;cursor:default}
 .lcard{position:absolute;left:12px;top:12px;max-width:74%;padding:9px 12px;border-radius:8px;background:rgba(255,255,255,.95);display:flex;flex-direction:column;gap:2px}
 #lvConf{font-size:11px;font-weight:600;color:var(--accent)}
 #lvName{font-size:15px;font-weight:700;line-height:1.3}
-#lvAlt{display:flex;flex-direction:column;gap:4px;margin-top:4px}
-#lvAlt button{min-height:34px;padding:4px 10px;font-size:12px;text-align:left}
+#lvAlt{display:flex;gap:6px;margin-top:4px;overflow-x:auto;scrollbar-width:none}
+#lvAlt::-webkit-scrollbar{display:none}
+#lvAlt button{flex:none;min-height:36px;padding:4px 12px;font-size:12px;white-space:nowrap}
 .lspec{position:absolute;right:10px;bottom:8px;left:10px;display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .lctl{background:var(--surface);border-top:1px solid var(--line);padding:8px 14px 8px;display:flex;flex-direction:column;gap:6px}
 .lctl .strip{margin:0 -14px;padding:2px 14px 4px}

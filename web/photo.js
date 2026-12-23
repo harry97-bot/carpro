@@ -68,7 +68,7 @@
       ys.sort(function (f, g) { return f - g; });
       if (ys.length) rc.setRef(ys[ys.length >> 1]);
       mctx.putImageData(m, 0, 0); rc.mask(maskC); painted = true; draw();
-      var r1 = AI.identify(o.vec)[0], nm = r1 && r1.p > 0.55 && r1.cars.length ? r1.cars[0].b + ' ' + r1.cars[0].m + '(으)로 보입니다. ' : '';
+      var rk = AI.identify(o.vec), r1 = rk[0], nm = AI.sure(rk) ? r1.cars[0].b + ' ' + r1.cars[0].m + '(으)로 보입니다. ' : '';
       msg(nm + '차체를 자동으로 찾아 입혔습니다. 부족하거나 넘친 곳은 브러시로 고치세요.');
     } catch (err) { if (img.src === my) msg('자동 인식을 쓸 수 없습니다. 차체에서 색이 고른 곳을 한두 번 누르거나 브러시로 칠하세요.'); }
   }
